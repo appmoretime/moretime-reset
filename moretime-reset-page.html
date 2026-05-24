@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reset Password — MORETIME</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0f0c08; font-family: 'Georgia', serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px; }
+  .card { background: #1a1510; border: 1px solid rgba(200,146,42,0.25); border-radius: 20px; padding: 36px 28px; width: 100%; max-width: 380px; }
+  h1 { color: #c8922a; font-size: 26px; letter-spacing: 2px; text-align: center; margin-bottom: 8px; }
+  p { color: #9a8060; font-size: 14px; text-align: center; margin-bottom: 28px; }
+  input { width: 100%; background: #221d16; border: 1px solid rgba(200,146,42,0.25); border-radius: 10px; color: #f0e6d0; font-size: 15px; padding: 14px 16px; margin-bottom: 14px; outline: none; }
+  input:focus { border-color: rgba(200,146,42,0.6); }
+  button { width: 100%; background: #c8922a; color: #0f0c08; font-size: 16px; font-weight: 700; padding: 14px; border: none; border-radius: 10px; cursor: pointer; margin-top: 4px; }
+  .msg { text-align: center; font-size: 14px; margin-top: 16px; color: #6dbf6d; }
+  .err { color: #d45a5a; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>M⏰RETIME</h1>
+  <p>Enter your new password below</p>
+  <input type="password" id="pw1" placeholder="New password" />
+  <input type="password" id="pw2" placeholder="Confirm new password" />
+  <button onclick="resetPassword()">Update Password</button>
+  <div id="msg" class="msg"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const { createClient } = supabase;
+  const sb = createClient(
+    'https://cvgpqouxxpnciguqpxsy.supabase.co',
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN2Z3Bxb3V4eHBuY2lndXFweHN5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MjEwMTMsImV4cCI6MjA5MTI5NzAxM30.WBgkVH_6xwxzuSRm2X4u6kZiiuSf-3MpJF_WHmv2mks'
+  );
+
+  // Parse tokens from URL hash
+  const hash = window.location.hash.substring(1);
+  const params = new URLSearchParams(hash);
+  const accessToken  = params.get('access_token');
+  const refreshToken = params.get('refresh_token');
+
+  if (accessToken) {
+    sb.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+  } else {
+    document.getElementById('msg').textContent = 'Invalid or expired reset link. Please request a new one.';
+    document.getElementById('msg').className = 'msg err';
+  }
+
+  async function resetPassword() {
+    const pw1 = document.getElementById('pw1').value;
+    const pw2 = document.getElementById('pw2').value;
+    const msg = document.getElementById('msg');
+    if (!pw1 || pw1.length < 6) { msg.textContent = 'Password must be at least 6 characters.'; msg.className='msg err'; return; }
+    if (pw1 !== pw2) { msg.textContent = 'Passwords do not match.'; msg.className='msg err'; return; }
+    const { error } = await sb.auth.updateUser({ password: pw1 });
+    if (error) { msg.textContent = error.message; msg.className='msg err'; }
+    else { msg.textContent = '✓ Password updated! You can now sign in to MORETIME.'; msg.className='msg'; }
+  }
+</script>
+</body>
+</html>
